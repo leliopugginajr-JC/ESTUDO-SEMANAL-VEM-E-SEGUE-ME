@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vem, e Segue-Me — Painel de Estudo da Ala</title>
+<style>
+  /* ============================================================
+     PAINEL DE ESTUDO — VEM, E SEGUE-ME  (multi-ano)
+     A Igreja de Jesus Cristo dos Santos dos Últimos Dias
+     Arquivo único, sem dependências. Hospede no GitHub Pages,
+     Google Sites ou compartilhe o arquivo diretamente.
+     ------------------------------------------------------------
+     COMO EDITAR (bispo/secretaria):
+     1) NOME DA ALA: tag <h1 id="nomeAla">.
+     2) TROCAR DE ANO (ex.: virar 2027): mude a constante
+        ANO_ATIVO no JavaScript. O bloco de 2027 (Novo
+        Testamento) já está reservado — basta preencher.
+     3) ADICIONAR estudo/quiz de uma semana: veja os objetos
+        "detalhes" e "quizzes" dentro de CURRICULOS. Há modelos
+        comentados.
+     ============================================================ */
+
+  :root{
+    --tinta:#20293a; --tinta-suave:#3a4761;
+    --ouro:#b8934a; --ouro-claro:#d9be86;
+    --creme:#faf6ee; --creme-fundo:#f3ecdf; --papel:#fffdf8;
+    --verde:#4f7d5b; --vermelho:#a8503f;
+    --borda:#e4d9c3; --sombra:0 10px 30px rgba(32,41,58,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:Georgia,'Times New Roman',serif;background:var(--creme-fundo);color:var(--tinta);line-height:1.65;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:920px;margin:0 auto;padding:0 18px;}
+  a{color:var(--ouro);text-decoration:none;}
+  a:hover{text-decoration:underline;}
+
+  /* ---------- Cabeçalho ---------- */
+  header.hero{background:linear-gradient(160deg,#20293a 0%,#2f3c57 60%,#3a4761 100%);color:var(--creme);padding:42px 0 36px;text-align:center;border-bottom:4px solid var(--ouro);}
+  .kicker{letter-spacing:.26em;text-transform:uppercase;font-size:.7rem;color:var(--ouro-claro);margin-bottom:12px;font-family:'Segoe UI',Helvetica,Arial,sans-serif;}
+  header.hero h1{font-size:1.9rem;font-weight:700;line-height:1.2;margin-bottom:6px;}
+  header.hero .sub{font-size:.98rem;color:#d7ddea;font-style:italic;}
+  .ano-tag{display:inline-block;margin-top:14px;background:rgba(184,147,74,.2);border:1px solid var(--ouro);color:var(--ouro-claro);font-family:'Segoe UI',sans-serif;font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;padding:5px 14px;border-radius:20px;}
+
+  /* ---------- Identificação (nome local) ---------- */
+  .id-barra{background:var(--tinta);border-bottom:1px solid rgba(255,255,255,.08);padding:12px 0;}
+  .id-barra .wrap{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;}
+  .id-barra label{color:#c5cddb;font-family:'Segoe UI',sans-serif;font-size:.85rem;}
+  .id-barra input{border:1px solid #4a5875;background:#2a3550;color:#fff;border-radius:7px;padding:7px 12px;font-family:'Segoe UI',sans-serif;font-size:.9rem;min-width:180px;}
+  .id-barra input::placeholder{color:#8a93a6;}
+  #saudacao{color:var(--ouro-claro);font-family:'Segoe UI',sans-serif;font-size:.9rem;font-weight:600;}
+
+  /* ---------- Banner da semana atual (sempre visível) ---------- */
+  .banner{background:var(--papel);border:1px solid var(--borda);border-top:5px solid var(--ouro);border-radius:14px;box-shadow:var(--sombra);padding:24px 26px;margin:26px 0 22px;}
+  .selo-semana{display:inline-block;background:var(--ouro);color:#fff;font-family:'Segoe UI',sans-serif;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;padding:5px 12px;border-radius:20px;margin-bottom:10px;}
+  #refSemana{color:var(--ouro);font-weight:bold;font-size:1.02rem;}
+  #tituloSemana{font-size:1.55rem;line-height:1.2;margin:2px 0 4px;}
+  #datasSemana{color:var(--tinta-suave);font-size:.88rem;font-family:'Segoe UI',sans-serif;margin-bottom:16px;}
+  #btnManual{display:inline-flex;align-items:center;gap:8px;background:var(--ouro);color:#fff;font-family:'Segoe UI',sans-serif;font-size:.9rem;font-weight:600;padding:10px 18px;border-radius:8px;text-decoration:none;transition:.18s;}
+  #btnManual:hover{background:#a37f37;text-decoration:none;color:#fff;}
+  .nav-semana{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:14px;}
+  .nav-btn{background:var(--creme);border:1px solid var(--borda);color:var(--tinta);font-family:'Segoe UI',sans-serif;font-size:.82rem;font-weight:600;padding:8px 14px;border-radius:8px;cursor:pointer;transition:.15s;}
+  .nav-btn:hover:not(:disabled){background:var(--ouro);color:#fff;border-color:var(--ouro);}
+  .nav-btn:disabled{opacity:.4;cursor:not-allowed;}
+  .nav-btn.hoje{background:var(--tinta);color:#fff;border-color:var(--tinta);}
+  .nav-btn.hoje:hover{background:#141b28;color:#fff;}
+
+  /* ---------- Acordeões ---------- */
+  .acc{background:var(--papel);border:1px solid var(--borda);border-radius:12px;box-shadow:var(--sombra);margin-bottom:14px;overflow:hidden;}
+  .acc-cab{width:100%;background:none;border:none;cursor:pointer;display:flex;align-items:center;gap:14px;padding:18px 22px;text-align:left;font-family:inherit;transition:background .15s;}
+  .acc-cab:hover{background:var(--creme);}
+  .acc-icone{width:34px;height:34px;flex-shrink:0;border-radius:8px;background:var(--creme);border:1px solid var(--borda);display:flex;align-items:center;justify-content:center;color:var(--ouro);font-size:1.1rem;}
+  .acc-txt{flex:1;}
+  .acc-tit{display:block;font-size:1.12rem;color:var(--tinta);font-weight:bold;}
+  .acc-sub{display:block;font-family:'Segoe UI',sans-serif;font-size:.8rem;color:var(--tinta-suave);margin-top:1px;}
+  .chevron{flex-shrink:0;color:var(--ouro);font-size:1.2rem;transition:transform .25s;transform:rotate(0deg);}
+  .acc.aberto .chevron{transform:rotate(90deg);}
+  .acc-corpo{display:none;padding:2px 22px 24px;border-top:1px solid var(--borda);}
+  .acc.aberto .acc-corpo{display:block;animation:abrir .28s ease;}
+  @keyframes abrir{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:none;}}
+
+  .tema{background:var(--creme);border-left:4px solid var(--ouro-claro);padding:13px 17px;border-radius:8px;margin:18px 0 20px;}
+  .tema strong{color:var(--tinta);}
+  .grade{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  @media(max-width:640px){.grade{grid-template-columns:1fr;}}
+  .bloco h4{font-family:'Segoe UI',sans-serif;font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;color:var(--tinta-suave);margin-bottom:9px;padding-bottom:6px;border-bottom:1px solid var(--borda);}
+  .bloco ul{list-style:none;}
+  .bloco li{padding:5px 0;font-size:.95rem;display:flex;gap:8px;align-items:flex-start;}
+  .bloco li::before{content:"\2726";color:var(--ouro);font-size:.78rem;margin-top:4px;}
+  .ref-nota{color:var(--tinta-suave);font-size:.82rem;font-style:italic;}
+
+  /* ---------- Quiz ---------- */
+  .quiz-pergunta{border-bottom:1px solid var(--borda);padding:16px 0;}
+  .quiz-pergunta:last-of-type{border-bottom:none;}
+  .quiz-num{font-family:'Segoe UI',sans-serif;font-size:.73rem;letter-spacing:.1em;color:var(--ouro);text-transform:uppercase;}
+  .quiz-enunciado{font-size:1.04rem;margin:4px 0 12px;font-weight:bold;}
+  .opcoes{display:grid;gap:8px;}
+  .opcao{display:block;background:var(--creme);border:1.5px solid var(--borda);border-radius:8px;padding:10px 13px;cursor:pointer;font-size:.95rem;transition:.15s;}
+  .opcao:hover{border-color:var(--ouro-claro);background:#fff;}
+  .opcao.certa{border-color:var(--verde);background:#eaf3ec;}
+  .opcao.errada{border-color:var(--vermelho);background:#f6ebe8;}
+  .opcao input{margin-right:9px;accent-color:var(--ouro);}
+  .explicacao{margin-top:10px;font-size:.88rem;color:var(--tinta-suave);background:#fbf7ee;border-left:3px solid var(--ouro-claro);padding:9px 13px;border-radius:6px;display:none;font-style:italic;}
+  .explicacao.visivel{display:block;}
+  .linha-botoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;}
+  .botao{display:inline-flex;align-items:center;gap:8px;background:var(--ouro);color:#fff;font-family:'Segoe UI',sans-serif;font-size:.88rem;font-weight:600;padding:10px 18px;border-radius:8px;border:none;cursor:pointer;transition:.18s;text-decoration:none;}
+  .botao:hover{background:#a37f37;color:#fff;text-decoration:none;}
+  .botao.escuro{background:var(--tinta);} .botao.escuro:hover{background:#141b28;}
+  .botao.contorno{background:transparent;border:1.5px solid var(--ouro);color:var(--ouro);} .botao.contorno:hover{background:var(--ouro);color:#fff;}
+  .resultado{text-align:center;margin-top:20px;padding:18px;border-radius:10px;background:var(--creme);border:1px solid var(--borda);display:none;}
+  .resultado.visivel{display:block;}
+  .resultado .placar{font-size:1.9rem;color:var(--ouro);font-weight:bold;}
+  .resultado .msg{margin-top:6px;font-style:italic;color:var(--tinta-suave);}
+
+  /* ---------- FamilySearch ---------- */
+  .ideia{background:var(--creme);border-radius:8px;padding:13px 16px;margin-bottom:10px;border-left:3px solid var(--ouro-claro);}
+  .ideia strong{color:var(--tinta);}
+  a.ideia.acao{display:block;text-decoration:none;color:inherit;transition:.15s;}
+  a.ideia.acao:hover{border-color:var(--ouro);background:#fff;transform:translateX(2px);}
+  a.ideia.acao strong{display:block;}
+  a.ideia.acao span{display:block;font-size:.85rem;color:var(--tinta-suave);margin-top:3px;}
+
+  /* ---------- Metas ---------- */
+  .barra-prog{height:12px;background:var(--borda);border-radius:20px;overflow:hidden;margin:10px 0 18px;}
+  .barra-prog span{display:block;height:100%;background:linear-gradient(90deg,var(--ouro-claro),var(--ouro));width:0;transition:width .4s;}
+  .meta{display:flex;align-items:flex-start;gap:12px;padding:11px 14px;border:1px solid var(--borda);border-radius:9px;margin-bottom:9px;background:var(--creme);cursor:pointer;transition:.15s;}
+  .meta:hover{border-color:var(--ouro-claro);}
+  .meta input{width:20px;height:20px;accent-color:var(--verde);margin-top:2px;flex-shrink:0;cursor:pointer;}
+  .meta.feita{background:#f0f5f1;border-color:#cfe0d4;}
+  .meta.feita label{text-decoration:line-through;color:var(--tinta-suave);}
+  .meta label{cursor:pointer;font-size:.96rem;}
+  .meta .escritura{display:block;font-size:.8rem;color:var(--ouro);margin-top:2px;font-style:italic;}
+  .reset-metas{background:none;border:none;color:var(--tinta-suave);font-size:.82rem;cursor:pointer;text-decoration:underline;font-family:'Segoe UI',sans-serif;margin-top:4px;}
+
+  /* ---------- Próximas semanas ---------- */
+  .prox-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 15px;border:1px solid var(--borda);border-radius:9px;margin-bottom:8px;background:var(--creme);}
+  .prox-item .data{font-family:'Segoe UI',sans-serif;font-size:.76rem;color:var(--tinta-suave);min-width:112px;}
+  .prox-item .ref{flex:1;font-size:.94rem;}
+  .prox-item .badge{background:#e3efe6;color:var(--verde);font-family:'Segoe UI',sans-serif;font-size:.64rem;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:12px;margin-left:6px;}
+  .prox-item a.ir{font-family:'Segoe UI',sans-serif;font-size:.82rem;white-space:nowrap;}
+
+  /* ---------- Cronograma ---------- */
+  .mes-titulo{font-family:'Segoe UI',sans-serif;font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ouro);margin:16px 0 8px;}
+  .linha-semana{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--borda);border-radius:9px;margin-bottom:7px;background:var(--creme);}
+  .linha-semana.atual{border-color:var(--ouro);background:#fbf5e8;box-shadow:0 0 0 2px rgba(184,147,74,.18);}
+  .linha-semana .data{font-family:'Segoe UI',sans-serif;font-size:.76rem;color:var(--tinta-suave);min-width:112px;}
+  .linha-semana .ref{flex:1;font-size:.92rem;}
+  .linha-semana .agora{background:var(--ouro);color:#fff;font-size:.64rem;padding:2px 8px;border-radius:12px;letter-spacing:.09em;font-family:'Segoe UI',sans-serif;text-transform:uppercase;}
+  .linha-semana a.ir{font-family:'Segoe UI',sans-serif;font-size:.8rem;white-space:nowrap;}
+
+  footer{background:var(--tinta);color:#aeb7c8;padding:32px 0;margin-top:36px;text-align:center;font-size:.85rem;font-family:'Segoe UI',sans-serif;}
+  footer a{color:var(--ouro-claro);}
+  footer .aviso{max-width:600px;margin:0 auto 14px;line-height:1.6;color:#8b94a6;font-size:.79rem;}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="kicker">A Igreja de Jesus Cristo dos Santos dos Últimos Dias</div>
+    <!-- EDITE AQUI O NOME DA SUA ALA -->
+    <h1 id="nomeAla">Ala Contagem 2 &mdash; Painel de Estudo</h1>
+    <div class="sub">Vem, e Segue-Me</div>
+    <span class="ano-tag" id="anoTag"></span>
+  </div>
+</header>
+
+<div class="id-barra">
+  <div class="wrap">
+    <label for="campoNome">Identifique-se (opcional):</label>
+    <input type="text" id="campoNome" placeholder="Seu primeiro nome" maxlength="24" oninput="salvarNome(this.value)">
+    <span id="saudacao"></span>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- Banner sempre visível -->
+  <div class="banner">
+    <div class="nav-semana">
+      <button class="nav-btn" id="btnPrev" onclick="irSemana(-1)">&#8249; Anterior</button>
+      <button class="nav-btn hoje" id="btnHoje" onclick="voltarHoje()">Semana de hoje</button>
+      <button class="nav-btn" id="btnNext" onclick="irSemana(1)">Próxima &#8250;</button>
+    </div>
+    <span class="selo-semana" id="seloSemana">Semana em curso</span>
+    <div id="refSemana"></div>
+    <h2 id="tituloSemana"></h2>
+    <div id="datasSemana"></div>
+    <a id="btnManual" target="_blank" rel="noopener">Abrir a lição no manual &rarr;</a>
+  </div>
+
+  <!-- ===== ACORDEÃO: ESTUDO DA SEMANA ===== -->
+  <div class="acc" id="accEstudo">
+    <button class="acc-cab" onclick="toggleAcc('accEstudo')" aria-expanded="false">
+      <span class="acc-icone">&#9906;</span>
+      <span class="acc-txt"><span class="acc-tit">Estudo desta semana</span><span class="acc-sub">Escrituras, referências cruzadas, hinos e perguntas</span></span>
+      <span class="chevron">&#8250;</span>
+    </button>
+    <div class="acc-corpo">
+      <div class="tema" id="temaSemana"></div>
+      <div class="grade">
+        <div class="bloco"><h4>Escrituras da semana</h4><ul id="listaEscrituras"></ul></div>
+        <div class="bloco"><h4>Referências cruzadas &mdash; obras-padrão</h4><ul id="listaCruzadas"></ul></div>
+      </div>
+      <div class="grade" style="margin-top:16px;">
+        <div class="bloco"><h4>Hinos sugeridos</h4><ul id="listaHinos"></ul></div>
+        <div class="bloco"><h4>Perguntas para ponderar</h4><ul id="listaPonderar"></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ACORDEÃO: QUIZ ===== -->
+  <div class="acc" id="accQuiz">
+    <button class="acc-cab" onclick="toggleAcc('accQuiz')" aria-expanded="false">
+      <span class="acc-icone">&#9998;</span>
+      <span class="acc-txt"><span class="acc-tit">Quiz da semana</span><span class="acc-sub" id="quizSub">Teste seu conhecimento</span></span>
+      <span class="chevron">&#8250;</span>
+    </button>
+    <div class="acc-corpo">
+      <div id="quizContainer"></div>
+      <div class="linha-botoes">
+        <button class="botao escuro" onclick="corrigirQuiz()">Corrigir respostas</button>
+        <button class="botao contorno" onclick="reiniciarQuiz()">Refazer</button>
+      </div>
+      <div class="resultado" id="resultadoQuiz">
+        <div class="placar" id="placarQuiz"></div>
+        <div class="msg" id="msgQuiz"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ACORDEÃO: FAMILYSEARCH ===== -->
+  <div class="acc" id="accFS">
+    <button class="acc-cab" onclick="toggleAcc('accFS')" aria-expanded="false">
+      <span class="acc-icone">&#9906;</span>
+      <span class="acc-txt"><span class="acc-tit">Obra do templo &amp; história da família</span><span class="acc-sub">Entrar no FamilySearch e metas do templo</span></span>
+      <span class="chevron">&#8250;</span>
+    </button>
+    <div class="acc-corpo">
+      <p style="margin:16px 0 16px;">&ldquo;Os corações dos filhos se voltarão a seus pais&rdquo; (Malaquias 4:6). Acesse sua árvore, reserve nomes para o templo e faça indexação.</p>
+      <div class="linha-botoes" style="margin-bottom:22px;">
+        <a class="botao" href="https://www.familysearch.org/" target="_blank" rel="noopener">Entrar no FamilySearch &rarr;</a>
+        <a class="botao contorno" href="https://www.familysearch.org/tree/" target="_blank" rel="noopener">Minha árvore</a>
+      </div>
+      <a class="ideia acao" href="https://www.churchofjesuschrist.org/temples/schedule/appointment?lang=por" target="_blank" rel="noopener"><strong>Meta 1 &middot; Agendar uma sessão no templo</strong><span>Marque um horário para ordenanças vicárias. Pede o login e abre direto o agendamento. &rarr;</span></a>
+      <a class="ideia acao" href="https://www.familysearch.org/indexing/" target="_blank" rel="noopener"><strong>Meta 2 &middot; Indexar por 15 minutos</strong><span>Após o login, você cai direto na página de indexação para escolher um lote. &rarr;</span></a>
+      <a class="ideia acao" href="https://www.familysearch.org/temple/" target="_blank" rel="noopener"><strong>Meta 3 &middot; Ver seus nomes prontos para o templo</strong><span>Encontre antepassados com ordenanças pendentes para levar à casa do Senhor. &rarr;</span></a>
+    </div>
+  </div>
+
+  <!-- ===== ACORDEÃO: METAS ===== -->
+  <div class="acc" id="accMetas">
+    <button class="acc-cab" onclick="toggleAcc('accMetas')" aria-expanded="false">
+      <span class="acc-icone">&#10003;</span>
+      <span class="acc-txt"><span class="acc-tit" id="metasTit">Minhas metas da semana</span><span class="acc-sub">O progresso fica salvo neste aparelho</span></span>
+      <span class="chevron">&#8250;</span>
+    </button>
+    <div class="acc-corpo">
+      <div class="barra-prog" style="margin-top:16px;"><span id="barraProg"></span></div>
+      <div id="listaMetas"></div>
+      <button class="reset-metas" onclick="resetarMetas()">Limpar e recomeçar a semana</button>
+    </div>
+  </div>
+
+  <!-- ===== ACORDEÃO: PRÓXIMAS SEMANAS ===== -->
+  <div class="acc" id="accProx">
+    <button class="acc-cab" onclick="toggleAcc('accProx')" aria-expanded="false">
+      <span class="acc-icone">&#8594;</span>
+      <span class="acc-txt"><span class="acc-tit">Próximas semanas</span><span class="acc-sub">O que vem a seguir no currículo</span></span>
+      <span class="chevron">&#8250;</span>
+    </button>
+    <div class="acc-corpo"><div id="listaProximas" style="margin-top:16px;"></div></div>
+  </div>
+
+  <!-- ===== ACORDEÃO: CRONOGRAMA ===== -->
+  <div class="acc" id="accCrono">
+    <button class="acc-cab" onclick="toggleAcc('accCrono')" aria-expanded="false">
+      <span class="acc-icone">&#9776;</span>
+      <span class="acc-txt"><span class="acc-tit">Cronograma completo</span><span class="acc-sub" id="cronoSub">As 52 semanas do ano</span></span>
+      <span class="chevron">&#8250;</span>
+    </button>
+    <div class="acc-corpo"><div id="listaCronograma" style="margin-top:16px;"></div></div>
+  </div>
+
+</div>
+
+<footer>
+  <div class="wrap">
+    <p class="aviso">Este painel é um auxílio de estudo preparado pela liderança da ala. Não substitui o manual oficial, as escrituras nem a orientação do Espírito Santo. O progresso das metas é salvo apenas no navegador do seu aparelho.</p>
+    <p>
+      <a href="https://www.churchofjesuschrist.org/study/come-follow-me?lang=por" target="_blank" rel="noopener">Vem, e Segue-Me</a> &middot;
+      <a href="https://www.churchofjesuschrist.org/study/manual/hymns?lang=por" target="_blank" rel="noopener">Hinário</a> &middot;
+      <a href="https://www.familysearch.org/" target="_blank" rel="noopener">FamilySearch</a> &middot;
+      <a href="https://www.churchofjesuschrist.org/study/scriptures?lang=por" target="_blank" rel="noopener">Escrituras</a>
+    </p>
+    <p style="margin-top:12px;color:#6b7488;">&ldquo;Vinde a Cristo e sede aperfeiçoados nele.&rdquo; &mdash; Morôni 10:32</p>
+  </div>
+</footer>
+
+<script>
+/* ============================================================
+   CONFIGURAÇÃO DE ANO
+   Para virar o ano, mude ANO_ATIVO. Cada ano tem seu próprio
+   currículo em CURRICULOS. O de 2027 (Novo Testamento) já está
+   reservado abaixo — basta preencher quando o manual sair.
+   ============================================================ */
+const ANO_ATIVO = 2026;
+const LANG = "?lang=por";
+const linkVerso = (u)=>`https://www.churchofjesuschrist.org/study/scriptures/${u}${LANG}`;
+
+const CURRICULOS = {
+
+  2026: {
+    titulo: "Velho Testamento",
+    baseManual: "https://www.churchofjesuschrist.org/study/manual/come-follow-me-for-home-and-church-old-testament-2026/",
+    semanas: [
+      {n:"01",inicio:"2025-12-29",mes:"Janeiro",ref:"Introdução ao Velho Testamento",titulo:"Introdução ao Velho Testamento"},
+      {n:"02",inicio:"2026-01-05",mes:"Janeiro",ref:"Moisés 1; Abraão 3",titulo:"Moisés 1; Abraão 3"},
+      {n:"03",inicio:"2026-01-12",mes:"Janeiro",ref:"Gênesis 1–2; Moisés 2–3; Abraão 4–5",titulo:"A Criação"},
+      {n:"04",inicio:"2026-01-19",mes:"Janeiro",ref:"Gênesis 3–4; Moisés 4–5",titulo:"A Queda de Adão e Eva"},
+      {n:"05",inicio:"2026-01-26",mes:"Fevereiro",ref:"Gênesis 5; Moisés 6",titulo:"Gênesis 5; Moisés 6"},
+      {n:"06",inicio:"2026-02-02",mes:"Fevereiro",ref:"Moisés 7",titulo:"A cidade de Enoque"},
+      {n:"07",inicio:"2026-02-09",mes:"Fevereiro",ref:"Gênesis 6–11; Moisés 8",titulo:"Noé e o dilúvio"},
+      {n:"08",inicio:"2026-02-16",mes:"Fevereiro",ref:"Gênesis 12–17; Abraão 1–2",titulo:"O convênio de Abraão"},
+      {n:"09",inicio:"2026-02-23",mes:"Março",ref:"Gênesis 18–23",titulo:"Abraão e Isaque"},
+      {n:"10",inicio:"2026-03-02",mes:"Março",ref:"Gênesis 24–33",titulo:"Jacó e Esaú"},
+      {n:"11",inicio:"2026-03-09",mes:"Março",ref:"Gênesis 37–41",titulo:"José no Egito"},
+      {n:"12",inicio:"2026-03-16",mes:"Março",ref:"Gênesis 42–50",titulo:"José perdoa seus irmãos"},
+      {n:"13",inicio:"2026-03-23",mes:"Março",ref:"Êxodo 1–6",titulo:"Moisés e a sarça ardente"},
+      {n:"14",inicio:"2026-03-30",mes:"Abril",ref:"Páscoa",titulo:"Páscoa — Ele vive"},
+      {n:"15",inicio:"2026-04-06",mes:"Abril",ref:"Êxodo 7–13",titulo:"As pragas e a Páscoa israelita"},
+      {n:"16",inicio:"2026-04-13",mes:"Abril",ref:"Êxodo 14–18",titulo:"A travessia do Mar Vermelho"},
+      {n:"17",inicio:"2026-04-20",mes:"Abril",ref:"Êxodo 19–20; 24; 31–34",titulo:"Os Dez Mandamentos"},
+      {n:"18",inicio:"2026-04-27",mes:"Maio",ref:"Êxodo 35–40; Levítico 1; 4; 16; 19",titulo:"O tabernáculo e o sacrifício"},
+      {n:"19",inicio:"2026-05-04",mes:"Maio",ref:"Números 11–14; 20–24; 27",titulo:"Israel no deserto"},
+      {n:"20",inicio:"2026-05-11",mes:"Maio",ref:"Deuteronômio 6–8; 15; 18; 29–30; 34",titulo:"Amar o Senhor de todo o coração"},
+      {n:"21",inicio:"2026-05-18",mes:"Maio",ref:"Josué 1–8; 23–24",titulo:"Josué e a terra prometida"},
+      {n:"22",inicio:"2026-05-25",mes:"Maio",ref:"Juízes 2–4; 6–8; 13–16",titulo:"Os juízes de Israel"},
+      {n:"23",inicio:"2026-06-01",mes:"Junho",ref:"Rute; 1 Samuel 1–7",titulo:"Rute e Ana"},
+      {n:"24",inicio:"2026-06-08",mes:"Junho",ref:"1 Samuel 8–10; 13; 15–16",titulo:"Saul e a escolha de Davi"},
+      {n:"25",inicio:"2026-06-15",mes:"Junho",ref:"1 Samuel 17–18; 24–26; 2 Samuel 5–7",titulo:"Davi e Golias"},
+      {n:"26",inicio:"2026-06-22",mes:"Junho",ref:"2 Samuel 11–12; 1 Reis 3; 6–9; 11",titulo:"Davi e Salomão"},
+      {n:"27",inicio:"2026-06-29",mes:"Julho",ref:"1 Reis 12–13; 17–22",titulo:"Elias, o profeta"},
+      {n:"28",inicio:"2026-07-06",mes:"Julho",ref:"2 Reis 2–7",titulo:"Eliseu e os milagres"},
+      {n:"29",inicio:"2026-07-13",mes:"Julho",ref:"2 Reis 16–25",titulo:"O cativeiro de Israel e Judá"},
+      {n:"30",inicio:"2026-07-20",mes:"Julho",ref:"2 Crônicas 14–20; 26; 30",titulo:"Reis fiéis de Judá"},
+      {n:"31",inicio:"2026-07-27",mes:"Agosto",ref:"Esdras 1; 3–7; Neemias 2; 4–6; 8",titulo:"A reconstrução de Jerusalém"},
+      {n:"32",inicio:"2026-08-03",mes:"Agosto",ref:"Ester",titulo:"Ester — para um tempo como este"},
+      {n:"33",inicio:"2026-08-10",mes:"Agosto",ref:"Jó 1–3; 12–14; 19; 21–24; 38–40; 42",titulo:"Jó — “Eu Sei Que o Meu Redentor Vive”"},
+      {n:"34",inicio:"2026-08-17",mes:"Agosto",ref:"Salmos 1–2; 8; 19–33; 40; 46",titulo:"Salmos — o Bom Pastor"},
+      {n:"35",inicio:"2026-08-24",mes:"Agosto",ref:"Salmos 49–51; 61–66; 69–72; 77–78; 85–86",titulo:"Salmos de misericórdia"},
+      {n:"36",inicio:"2026-08-31",mes:"Setembro",ref:"Salmos 102–103; 110; 116–119; 127–128; 135–139; 146–150",titulo:"Salmos de louvor"},
+      {n:"37",inicio:"2026-09-07",mes:"Setembro",ref:"Provérbios 1–4; 15–16; 22; 31; Eclesiastes 1–3; 11–12",titulo:"Sabedoria e temor do Senhor"},
+      {n:"38",inicio:"2026-09-14",mes:"Setembro",ref:"Isaías 1–12",titulo:"Isaías — o Emanuel"},
+      {n:"39",inicio:"2026-09-21",mes:"Setembro",ref:"Isaías 13–14; 22; 24–30; 35",titulo:"Uma obra maravilhosa"},
+      {n:"40",inicio:"2026-09-28",mes:"Outubro",ref:"Isaías 40–49",titulo:"Consolai o meu povo"},
+      {n:"41",inicio:"2026-10-05",mes:"Outubro",ref:"Isaías 50–57",titulo:"O Servo sofredor"},
+      {n:"42",inicio:"2026-10-12",mes:"Outubro",ref:"Isaías 58–66",titulo:"O jejum verdadeiro e Sião"},
+      {n:"43",inicio:"2026-10-19",mes:"Outubro",ref:"Jeremias 1–3; 7; 16–18; 20",titulo:"Jeremias, chamado desde o ventre"},
+      {n:"44",inicio:"2026-10-26",mes:"Novembro",ref:"Jeremias 31–33; 36–39; Lamentações 1; 3",titulo:"Um novo convênio"},
+      {n:"45",inicio:"2026-11-02",mes:"Novembro",ref:"Ezequiel 1–3; 33–34; 36–37; 47",titulo:"Ezequiel e os dois madeiros"},
+      {n:"46",inicio:"2026-11-09",mes:"Novembro",ref:"Daniel 1–7",titulo:"Daniel e a pedra sem mãos"},
+      {n:"47",inicio:"2026-11-16",mes:"Novembro",ref:"Oseias 1–6; 10–14; Joel",titulo:"O amor incansável de Deus"},
+      {n:"48",inicio:"2026-11-23",mes:"Novembro",ref:"Amós; Obadias; Jonas",titulo:"Amós e Jonas"},
+      {n:"49",inicio:"2026-11-30",mes:"Dezembro",ref:"Miqueias; Naum; Habacuque; Sofonias",titulo:"O justo viverá pela fé"},
+      {n:"50",inicio:"2026-12-07",mes:"Dezembro",ref:"Ageu 1–2; Zacarias 1–4; 7–14",titulo:"Ageu e Zacarias"},
+      {n:"51",inicio:"2026-12-14",mes:"Dezembro",ref:"Malaquias",titulo:"Malaquias — o dízimo e Elias"},
+      {n:"52",inicio:"2026-12-21",mes:"Dezembro",ref:"Natal",titulo:"Natal — o Messias prometido"}
+    ],
+
+    detalhes: {
+      "33": {
+        tema:"<strong>Tema central:</strong> integridade e fé em meio ao sofrimento. Jó perde tudo, mas não amaldiçoa a Deus; no fundo da provação, declara: “Eu sei que o meu Redentor vive.” A adversidade não é sinal de rejeição divina — é campo de refinamento e de testemunho.",
+        escrituras:[
+          {t:"Jó 1:20–22 — a resposta de fé à perda",u:"ot/job/1"},
+          {t:"Jó 13:15 — “nele confiarei”",u:"ot/job/13"},
+          {t:"Jó 19:25–26 — “Eu sei que o meu Redentor vive”",u:"ot/job/19"},
+          {t:"Jó 38 — o Senhor responde do redemoinho",u:"ot/job/38"},
+          {t:"Jó 42:10–12 — a restauração de Jó",u:"ot/job/42"}
+        ],
+        cruzadas:[
+          {t:"D&C 121:7–8 — “a tua adversidade será por um breve momento”",u:"dc-testament/dc/121"},
+          {t:"D&C 122:7 — “tudo isso te servirá de experiência”",u:"dc-testament/dc/122"},
+          {t:"2 Néfi 2:11 — deve haver oposição em todas as coisas",u:"bofm/2-ne/2"},
+          {t:"Hebreus 12:11 — a correção produz fruto de justiça",u:"nt/heb/12"}
+        ],
+        hinos:[
+          {t:"Eu Sei Que Vive Meu Senhor",u:"https://www.churchofjesuschrist.org/study/manual/hymns/i-know-that-my-redeemer-lives?lang=por",nota:"eco direto de Jó 19:25"},
+          {t:"Que Firme Alicerce",u:"https://www.churchofjesuschrist.org/study/manual/hymns?lang=por",nota:"constância na provação"},
+          {t:"Mais Vontade Dá-me",u:"https://www.churchofjesuschrist.org/study/manual/hymns?lang=por",nota:"submissão à vontade de Deus"}
+        ],
+        ponderar:[
+          "Como Jó manteve a fé sem entender o porquê do sofrimento?",
+          "O que a resposta do Senhor no redemoinho (Jó 38–41) ensina sobre confiar sem respostas?",
+          "Onde já vi, na minha vida ou na minha família, a promessa de D&C 122:7 se cumprir?"
+        ]
+      },
+
+      "34": {
+        tema:"<strong>Tema central:</strong> os Salmos são a poesia de adoração de Israel — e profecia do Messias. Neles o Senhor é o Pastor que guia, a Rocha que sustenta e o Refúgio em que nos aquietamos. Davi ensina a levar a Deus toda emoção: louvor, temor, arrependimento e esperança.",
+        escrituras:[
+          {t:"Salmos 8:3–4 — “que é o homem, que dele te lembres?”",u:"ot/ps/8"},
+          {t:"Salmos 19:1 — “Os céus declaram a glória de Deus”",u:"ot/ps/19"},
+          {t:"Salmos 22:1,16–18 — profecia da crucificação",u:"ot/ps/22"},
+          {t:"Salmos 23 — “O Senhor é o meu pastor”",u:"ot/ps/23"},
+          {t:"Salmos 46:1,10 — “Aquietai-vos e sabei que eu sou Deus”",u:"ot/ps/46"}
+        ],
+        cruzadas:[
+          {t:"João 10:11 — “Eu sou o bom pastor”",u:"nt/john/10"},
+          {t:"Mateus 27:35,46 — cumprimento do Salmo 22",u:"nt/matt/27"},
+          {t:"Alma 5:38 — o Bom Pastor chama seu povo",u:"bofm/alma/5"},
+          {t:"D&C 101:16 — “Aquietai-vos e sabei que eu sou Deus”",u:"dc-testament/dc/101"}
+        ],
+        hinos:[
+          {t:"O Senhor É Meu Pastor",u:"https://www.churchofjesuschrist.org/study/manual/hymns?lang=por",nota:"Salmo 23"},
+          {t:"Grandioso És Tu",u:"https://www.churchofjesuschrist.org/study/manual/hymns?lang=por",nota:"Salmos 8 e 19 — a glória da Criação"},
+          {t:"Firmes Segui / Rocha Eterna",u:"https://www.churchofjesuschrist.org/study/manual/hymns?lang=por",nota:"o Senhor como Rocha e Refúgio"}
+        ],
+        ponderar:[
+          "Como o Salmo 23 muda a forma de encarar o medo e a escassez?",
+          "Onde vejo Cristo profetizado no Salmo 22, escrito séculos antes da cruz?",
+          "O que significa “aquietar-se” (Sl 46:10) num mundo tão barulhento?"
+        ]
+      },
+
+      "35": {
+        tema:"<strong>Tema central:</strong> a misericórdia de Deus e o coração quebrantado. No Salmo 51, Davi — após o pecado com Bate-Seba e a repreensão do profeta Natã — implora um coração puro. Estes salmos ensinam que Deus não despreza o penitente, e apontam, no Salmo 69, para os próprios sofrimentos de Cristo.",
+        escrituras:[
+          {t:"Salmos 51:1–2,10 — “Cria em mim, ó Deus, um coração puro”",u:"ot/ps/51"},
+          {t:"Salmos 51:17 — o sacrifício de um espírito quebrantado",u:"ot/ps/51"},
+          {t:"Salmos 69:20–21 — profecia do fel e do vinagre",u:"ot/ps/69"},
+          {t:"Salmos 86:5,11 — “Ensina-me, Senhor, o teu caminho”",u:"ot/ps/86"}
+        ],
+        cruzadas:[
+          {t:"2 Samuel 12 — Natã confronta Davi (contexto do Salmo 51)",u:"ot/2-sam/12"},
+          {t:"3 Néfi 9:20 — “um coração quebrantado e um espírito contrito”",u:"bofm/3-ne/9"},
+          {t:"João 19:28–29 — o vinagre na cruz cumpre o Salmo 69",u:"nt/john/19"},
+          {t:"D&C 58:42 — dos pecados perdoados “não me lembrarei mais”",u:"dc-testament/dc/58"}
+        ],
+        hinos:[
+          {t:"Onde Encontrar a Plena Paz?",u:"https://www.churchofjesuschrist.org/study/manual/hymns?lang=por",nota:"paz e misericórdia ao penitente"},
+          {t:"Careço de Jesus",u:"https://www.churchofjesuschrist.org/study/manual/hymns?lang=por",nota:"dependência diária do Salvador"},
+          {t:"Mais Perto Quero Estar",u:"https://www.churchofjesuschrist.org/study/manual/hymns?lang=por",nota:"aproximar-se de Deus com o coração"}
+        ],
+        ponderar:[
+          "O que o Salmo 51 ensina sobre o arrependimento verdadeiro e o coração quebrantado?",
+          "Como a misericórdia de Deus com Davi me dá esperança nas minhas próprias fraquezas?",
+          "Onde vejo os sofrimentos de Cristo profetizados no Salmo 69?"
+        ]
+      },
+
+      "36": {
+        tema:"<strong>Tema central:</strong> louvor e a palavra de Deus. Estes salmos exaltam o Senhor com todo o fôlego (Sl 150) e revelam o Messias como Rei e Sacerdote eterno (Sl 110). O Salmo 119 celebra a palavra de Deus como “lâmpada para os pés”, e o Salmo 139 mostra quão intimamente Deus nos conhece.",
+        escrituras:[
+          {t:"Salmos 103:1–4 — “Bendize, ó minha alma, ao Senhor”",u:"ot/ps/103"},
+          {t:"Salmos 110:1,4 — sacerdote segundo a ordem de Melquisedeque",u:"ot/ps/110"},
+          {t:"Salmos 119:105 — “Lâmpada para os meus pés é a tua palavra”",u:"ot/ps/119"},
+          {t:"Salmos 139:7–12 — a onipresença de Deus",u:"ot/ps/139"},
+          {t:"Salmos 150 — “Tudo quanto tem fôlego louve ao Senhor”",u:"ot/ps/150"}
+        ],
+        cruzadas:[
+          {t:"Mateus 22:41–46 — Jesus cita o Salmo 110 sobre Si mesmo",u:"nt/matt/22"},
+          {t:"Hebreus 5–7 — Cristo, Sumo Sacerdote segundo Melquisedeque",u:"nt/heb/5"},
+          {t:"Mateus 21:42 — a pedra rejeitada (Salmo 118)",u:"nt/matt/21"},
+          {t:"D&C 25:12 — “a canção dos justos é uma oração para mim”",u:"dc-testament/dc/25"}
+        ],
+        hinos:[
+          {t:"Grandioso És Tu",u:"https://www.churchofjesuschrist.org/study/manual/hymns?lang=por",nota:"louvor à grandeza de Deus"},
+          {t:"Vinde, ó Santos",u:"https://www.churchofjesuschrist.org/study/manual/hymns?lang=por",nota:"louvor e gratidão"},
+          {t:"Guia-me a Ti",u:"https://www.churchofjesuschrist.org/study/manual/hymns?lang=por",nota:"a palavra como luz no caminho"}
+        ],
+        ponderar:[
+          "Como o Salmo 110 revela o Messias como Rei e Sacerdote ao mesmo tempo?",
+          "De que forma a palavra de Deus é “lâmpada para os meus pés” (Sl 119:105) na minha vida?",
+          "O que o Salmo 139 me ensina sobre quão bem Deus me conhece e me ama?"
+        ]
+      },
+
+      "37": {
+        tema:"<strong>Tema central:</strong> a verdadeira sabedoria começa no temor do Senhor. Provérbios contrasta a sabedoria de Deus com a do mundo; Eclesiastes mostra que, sem Deus, tudo é “vaidade”, e conclui: temer a Deus e guardar Seus mandamentos é o dever de todo homem. Não por acaso, foi o espírito destes livros — em Tiago 1:5 — que levou Joseph Smith ao Bosque Sagrado.",
+        escrituras:[
+          {t:"Provérbios 3:5–6 — “Confia no Senhor de todo o teu coração”",u:"ot/prov/3"},
+          {t:"Provérbios 1:7 — o temor do Senhor, princípio do conhecimento",u:"ot/prov/1"},
+          {t:"Provérbios 22:6 — instruir o menino no caminho",u:"ot/prov/22"},
+          {t:"Eclesiastes 3:1–8 — há tempo para tudo",u:"ot/eccl/3"},
+          {t:"Eclesiastes 12:1,13 — lembra-te do Criador; teme a Deus",u:"ot/eccl/12"}
+        ],
+        cruzadas:[
+          {t:"Tiago 1:5 — “se algum de vós tem falta de sabedoria, peça-a a Deus”",u:"nt/james/1"},
+          {t:"Joseph Smith—História 1:11–13 — Joseph lê Tiago 1:5",u:"pgp/js-h/1"},
+          {t:"D&C 88:118 — “aprendei pelo estudo e também pela fé”",u:"dc-testament/dc/88"},
+          {t:"2 Néfi 9:28–29 — ser instruído é bom se der ouvidos a Deus",u:"bofm/2-ne/9"}
+        ],
+        hinos:[
+          {t:"Faz-me Andar Só na Luz",u:"https://www.churchofjesuschrist.org/study/manual/hymns?lang=por",nota:"ser instruído no caminho (Pv 22:6)"},
+          {t:"Sê Humilde",u:"https://www.churchofjesuschrist.org/study/manual/hymns?lang=por",nota:"a soberba precede a queda (Pv 16:18)"},
+          {t:"Guarda os Mandamentos",u:"https://www.churchofjesuschrist.org/study/manual/hymns?lang=por",nota:"o dever de todo homem (Ec 12:13)"}
+        ],
+        ponderar:[
+          "O que significa confiar no Senhor de todo o coração e não se estribar no próprio entendimento (Pv 3:5–6)?",
+          "Como Provérbios distingue a verdadeira sabedoria da esperteza do mundo?",
+          "Tiago 1:5 nasceu deste espírito. O que faço com as perguntas sinceras do meu coração?"
+        ]
+      }
+      /* MODELO para outra semana:
+      ,"35":{
+         tema:"<strong>Tema central:</strong> ...",
+         escrituras:[{t:"Referência", u:"ot/ps/51"}],
+         cruzadas:[{t:"Referência", u:"nt/..."}],
+         hinos:[{t:"Título", u:"https://...", nota:"por quê"}],
+         ponderar:["Pergunta 1","Pergunta 2"]
+      }
+      Códigos p/ link: ot=Velho T., nt=Novo T., bofm=Livro de Mórmon,
+      dc-testament=Doutrina e Convênios, pgp=Pérola de Grande Preço.
+      */
+    },
+
+    quizzes: {
+      "33":[
+        {q:"Em que terra vivia Jó, descrito como “íntegro e reto, temente a Deus”?",op:["Terra de Uz","Ur dos caldeus","Terra de Canaã","Terra de Midiã"],correta:0,ex:"Jó 1:1 — “Havia um homem na terra de Uz, cujo nome era Jó.”"},
+        {q:"Ao perder bens e filhos em um só dia, qual foi a reação de Jó?",op:["Amaldiçoou a Deus e desistiu","Adorou e disse: “O Senhor deu, e o Senhor tomou; bendito seja o nome do Senhor”","Culpou seus amigos","Fugiu para outra terra"],correta:1,ex:"Jó 1:20–21 — mesmo prostrado, Jó adorou. “Em tudo isto Jó não pecou” (v.22)."},
+        {q:"Quantos amigos vieram “consolar” Jó e acabaram acusando-o de ter pecado?",op:["Dois","Três (Elifaz, Bildade e Zofar)","Quatro","Sete"],correta:1,ex:"Jó 2:11 — Elifaz, Bildade e Zofar. Eliú, um quarto interlocutor, surge depois (Jó 32)."},
+        {q:"Qual grande declaração de fé Jó faz em Jó 19:25?",op:["“O Senhor é o meu pastor”","“Eu sei que o meu Redentor vive”","“Ainda que eu andasse pelo vale da sombra da morte”","“Bem-aventurado o homem que não anda no conselho dos ímpios”"],correta:1,ex:"Jó 19:25–26 — testemunho do Redentor vivo e da ressurreição, séculos antes de Cristo. É a raiz do hino “Eu Sei Que Vive Meu Senhor”."},
+        {q:"De que maneira o Senhor finalmente respondeu a Jó?",op:["Por meio de um anjo em sonho","Falando do meio de um redemoinho (tempestade)","Escrevendo em tábuas de pedra","Enviando o profeta Eliú"],correta:1,ex:"Jó 38:1 — “Então o Senhor respondeu a Jó dum redemoinho”, revelando Sua sabedoria na Criação."},
+        {q:"O que aconteceu com Jó ao final do livro?",op:["Permaneceu na pobreza como exemplo","O Senhor lhe restaurou em dobro o que havia perdido","Mudou-se para o Egito","Tornou-se rei de Uz"],correta:1,ex:"Jó 42:10–12 — “O Senhor deu a Jó o dobro de tudo o que antes possuíra.”"},
+        {q:"Qual revelação moderna ecoa esse consolo no sofrimento, recebida por Joseph Smith na cadeia de Liberty?",op:["Doutrina e Convênios 76","Doutrina e Convênios 89","Doutrina e Convênios 121–122","Doutrina e Convênios 138"],correta:2,ex:"D&C 121:7–8 e 122:7 — “a tua adversidade será por um breve momento… tudo isso te servirá de experiência.” Um Jó moderno."}
+      ],
+      "34":[
+        {q:"“O Senhor é o meu pastor; nada me faltará” abre qual salmo?",op:["Salmo 1","Salmo 8","Salmo 23","Salmo 46"],correta:2,ex:"Salmo 23 — a imagem do Senhor como Pastor que guia, restaura e conforta."},
+        {q:"Qual salmo profetiza detalhes da crucificação, como “repartem entre si as minhas vestes”?",op:["Salmo 19","Salmo 22","Salmo 24","Salmo 40"],correta:1,ex:"Salmo 22:16–18, cumprido em Mateus 27:35. O v.1 (“Deus meu… por que me desamparaste?”) foi citado por Jesus na cruz."},
+        {q:"Complete: “Os céus declaram a glória de Deus, e o firmamento anuncia…”",op:["a sua misericórdia","a obra das suas mãos","o seu juízo","a sua paz"],correta:1,ex:"Salmo 19:1 — a Criação como testemunha da glória de Deus."},
+        {q:"Qual é o convite de Salmos 46:10?",op:["“Louvai ao Senhor com harpa”","“Aquietai-vos e sabei que eu sou Deus”","“Bem-aventurado o homem”","“Cantai ao Senhor um cântico novo”"],correta:1,ex:"Salmo 46:10 — repetido na revelação moderna em D&C 101:16, um convite à confiança serena."},
+        {q:"No Novo Testamento, quem se identifica como “o bom pastor”, cumprindo a imagem do Salmo 23?",op:["Pedro","João Batista","Jesus Cristo","Paulo"],correta:2,ex:"João 10:11 — “Eu sou o bom pastor; o bom pastor dá a sua vida pelas ovelhas.”"},
+        {q:"O Salmo 8 pergunta “que é o homem, que dele te lembres?”. Que verdade isso ensina?",op:["Que o homem é insignificante e esquecido","Que Deus, apesar de Sua grandeza, valoriza e se lembra de cada pessoa","Que só os reis importam a Deus","Que a Criação não tem propósito"],correta:1,ex:"Salmo 8:4–5 — o homem é “pouco menor que os anjos”, coroado de glória. O valor da alma é grande (D&C 18:10)."}
+      ],
+      "35":[
+        {q:"O Salmo 51 é a oração de arrependimento de qual rei, após ser repreendido pelo profeta Natã?",op:["Salomão","Saul","Davi","Ezequias"],correta:2,ex:"Salmo 51 (título) e 2 Samuel 12 — Davi se arrepende após o pecado com Bate-Seba."},
+        {q:"Complete o clamor do Salmo 51:10: “Cria em mim, ó Deus, um coração ___.”",op:["forte","puro","alegre","sábio"],correta:1,ex:"Salmo 51:10 — “Cria em mim, ó Deus, um coração puro, e renova em mim um espírito reto.”"},
+        {q:"Segundo o Salmo 51:17, qual sacrifício Deus não despreza?",op:["Holocaustos e ofertas","Um espírito quebrantado e um coração contrito","Dízimos e primícias","Jejum e cinzas"],correta:1,ex:"Salmo 51:17 — a mesma linguagem que Cristo usa em 3 Néfi 9:20."},
+        {q:"O Salmo 69, citado no Novo Testamento, profetiza que dariam a Cristo o que para beber na cruz?",op:["Água","Leite","Vinho novo","Vinagre (com fel)"],correta:3,ex:"Salmo 69:21, cumprido em João 19:28–29."},
+        {q:"Qual ensinamento do Livro de Mórmon ecoa “um coração quebrantado e um espírito contrito”?",op:["2 Néfi 2:25","3 Néfi 9:20","Mosias 3:19","Éter 12:27"],correta:1,ex:"3 Néfi 9:20 — o sacrifício que o Senhor aceita após Sua vinda."},
+        {q:"O que Davi pede a Deus que faça com seus pecados no Salmo 51?",op:["Que os ignore","Que os apague e o purifique","Que os revele ao povo","Que os transfira a outro"],correta:1,ex:"Salmo 51:1–2,9 — “apaga as minhas transgressões… purifica-me.” A misericórdia divina restaura o penitente."}
+      ],
+      "36":[
+        {q:"Complete o Salmo 119:105: “Lâmpada para os meus pés é a tua ___, e luz para o meu caminho.”",op:["lei","palavra","voz","mão"],correta:1,ex:"Salmo 119:105 — a palavra de Deus guia cada passo."},
+        {q:"No Salmo 110, o Messias é declarado sacerdote segundo a ordem de quem?",op:["Arão","Levi","Melquisedeque","Abraão"],correta:2,ex:"Salmo 110:4; ver Hebreus 5–7 — Cristo, o Sumo Sacerdote eterno."},
+        {q:"Jesus citou o Salmo 110 aos fariseus (Mateus 22) para ensinar que o Messias é:",op:["Apenas filho terreno de Davi","o Senhor de Davi, mais do que seu descendente","um profeta como Moisés","um rei somente político"],correta:1,ex:"Mateus 22:41–46 — o Cristo é Senhor de Davi, testemunho de Sua divindade."},
+        {q:"O Salmo 118 profetiza: “A pedra que os edificadores rejeitaram tornou-se a ___.”",op:["poeira do caminho","cabeça da esquina","muralha da cidade","água da fonte"],correta:1,ex:"Salmo 118:22, cumprido em Mateus 21:42 — Cristo, a pedra angular."},
+        {q:"Segundo o Salmo 139, para onde alguém pode fugir do Espírito de Deus?",op:["Para as trevas","Para o mar","Para lugar nenhum — Ele está em toda parte","Para o céu apenas"],correta:2,ex:"Salmo 139:7–12 — Deus está presente e nos conhece plenamente."},
+        {q:"Com que convite o livro de Salmos se encerra (Salmo 150)?",op:["“Guardai os mandamentos”","“Tudo quanto tem fôlego louve ao Senhor”","“Aquietai-vos”","“Confiai no Senhor”"],correta:1,ex:"Salmo 150:6 — o clímax de louvor de todo o saltério."}
+      ],
+      "37":[
+        {q:"Complete Provérbios 3:5: “Confia no Senhor de todo o teu coração e não te estribes no teu próprio ___.”",op:["caminho","entendimento","desejo","juízo"],correta:1,ex:"Provérbios 3:5–6 — confiar em Deus acima da própria lógica; “ele endireitará as tuas veredas.”"},
+        {q:"Segundo Provérbios 1:7, qual é o princípio do conhecimento?",op:["A experiência","O temor do Senhor","A riqueza","A idade"],correta:1,ex:"Provérbios 1:7 (e 9:10) — reverência a Deus é a base de toda sabedoria."},
+        {q:"Provérbios 16:18 adverte: “A soberba precede a ___.”",op:["glória","ruína","riqueza","paz"],correta:1,ex:"Provérbios 16:18 — “a soberba precede a ruína, e a altivez do espírito precede a queda.”"},
+        {q:"Qual é a conclusão de todo o livro de Eclesiastes (12:13)?",op:["“Come, bebe e alegra-te”","“Tudo é vaidade e nada mais”","“Teme a Deus e guarda os seus mandamentos”","“Ajunta tesouros na terra”"],correta:2,ex:"Eclesiastes 12:13 — depois de examinar tudo “debaixo do sol”, esse é “o dever de todo homem.”"},
+        {q:"Provérbios 22:6 aconselha instruir o menino no caminho em que deve andar para que, ao envelhecer, ele:",op:["seja rico","não se desvie dele","seja temido","viaje muito"],correta:1,ex:"Provérbios 22:6 — o valor eterno de ensinar as crianças cedo."},
+        {q:"Qual versículo, nascido do espírito dos Provérbios, levou o jovem Joseph Smith a orar no Bosque Sagrado?",op:["João 3:16","Tiago 1:5","Mateus 5:8","Romanos 8:28"],correta:1,ex:"Tiago 1:5 — “se algum de vós tem falta de sabedoria, peça-a a Deus.” Joseph o leu e foi orar (Joseph Smith—História 1:11–13)."}
+      ]
+      /* MODELO: ,"38":[ {q:"...",op:["A","B","C","D"],correta:0,ex:"..."} ] */
+    }
+  },
+
+  /* ====== 2027 — NOVO TESTAMENTO (reservado) ======
+     Quando o manual de 2027 for publicado, preencha:
+     - baseManual: URL base do manual de 2027
+     - semanas: as 52 semanas (mesmo formato de 2026)
+     - detalhes e quizzes conforme for preparando
+     Depois, troque ANO_ATIVO para 2027 lá no topo. Pronto:
+     2026 fica arquivado e 2027 entra no ar. */
+  2027: {
+    titulo: "Novo Testamento",
+    baseManual: "",
+    semanas: [],
+    detalhes: {},
+    quizzes: {}
+  }
+};
+
+/* ============================================================
+   LÓGICA
+   ============================================================ */
+const cur = CURRICULOS[ANO_ATIVO];
+
+function parseData(iso){const [a,m,d]=iso.split("-").map(Number);return new Date(a,m-1,d);}
+function semanaDoDia(hoje){
+  for(let i=0;i<cur.semanas.length;i++){
+    const ini=parseData(cur.semanas[i].inicio);
+    const fim=new Date(ini);fim.setDate(fim.getDate()+6);fim.setHours(23,59,59);
+    if(hoje>=ini && hoje<=fim) return i;
+  }
+  return hoje < parseData(cur.semanas[0].inicio) ? 0 : cur.semanas.length-1;
+}
+function formatarData(iso){
+  const meses=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+  const ini=parseData(iso);const fim=new Date(ini);fim.setDate(fim.getDate()+6);
+  return `${ini.getDate()} ${meses[ini.getMonth()]} – ${fim.getDate()} ${meses[fim.getMonth()]}`;
+}
+
+const HOJE=new Date();
+const idxAtual=semanaDoDia(HOJE);
+const SEM_ATUAL=cur.semanas[idxAtual];   // semana real de hoje (as metas ficam sempre nela)
+let idxVista=idxAtual;                    // semana exibida no painel (navegável)
+let S=cur.semanas[idxVista];
+let D=cur.detalhes[S.n];
+let perguntasQuiz=cur.quizzes[S.n]||[];
+
+/* Navegação entre semanas — apenas re-renderiza; nada é recarregado */
+function irSemana(delta){
+  const novo=idxVista+delta;
+  if(novo<0||novo>=cur.semanas.length) return;
+  idxVista=novo; atualizarSemanaVista();
+}
+function verSemana(n){
+  const idx=cur.semanas.findIndex(s=>s.n===n);
+  if(idx>=0){idxVista=idx; atualizarSemanaVista();}
+}
+function voltarHoje(){ idxVista=idxAtual; atualizarSemanaVista(); }
+function atualizarSemanaVista(){
+  S=cur.semanas[idxVista]; D=cur.detalhes[S.n]; perguntasQuiz=cur.quizzes[S.n]||[];
+  renderTopo(); renderEstudo(); renderQuiz();
+  document.getElementById("resultadoQuiz").classList.remove("visivel");
+  atualizarNavBotoes();
+  document.querySelector(".banner").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function atualizarNavBotoes(){
+  document.getElementById("btnPrev").disabled = idxVista===0;
+  document.getElementById("btnNext").disabled = idxVista===cur.semanas.length-1;
+  document.getElementById("btnHoje").style.display = (idxVista===idxAtual)?"none":"inline-block";
+}
+
+/* ---- Acordeão ---- */
+function toggleAcc(id){
+  const el=document.getElementById(id);
+  el.classList.toggle("aberto");
+  const cab=el.querySelector(".acc-cab");
+  cab.setAttribute("aria-expanded", el.classList.contains("aberto"));
+}
+
+/* ---- Nome local ---- */
+const CHAVE_NOME="nome_ala_painel";
+function salvarNome(v){
+  try{localStorage.setItem(CHAVE_NOME,v);}catch(e){}
+  atualizarSaudacao(v);
+}
+function atualizarSaudacao(v){
+  const nome=(v||"").trim();
+  document.getElementById("saudacao").textContent = nome ? "Bem-vindo(a), "+nome+"!" : "";
+  document.getElementById("metasTit").textContent = nome ? ("Metas de "+nome+" nesta semana") : "Minhas metas da semana";
+}
+
+/* ---- Banner + cabeçalho ---- */
+function renderTopo(){
+  document.getElementById("anoTag").textContent = ANO_ATIVO + " · " + cur.titulo;
+  document.getElementById("seloSemana").textContent = (idxVista===idxAtual ? "Semana em curso · " : "Semana selecionada · ") + formatarData(S.inicio);
+  document.getElementById("refSemana").textContent = S.ref;
+  document.getElementById("tituloSemana").innerHTML = S.titulo;
+  document.getElementById("datasSemana").textContent = formatarData(S.inicio) + " · Lição " + parseInt(S.n,10) + " de " + cur.semanas.length;
+  document.getElementById("btnManual").href = cur.baseManual + S.n + LANG;
+  document.getElementById("cronoSub").textContent = "As " + cur.semanas.length + " semanas de " + ANO_ATIVO;
+}
+
+/* ---- Estudo da semana ---- */
+function renderEstudo(){
+  if(D){
+    document.getElementById("temaSemana").innerHTML=D.tema;
+    document.getElementById("listaEscrituras").innerHTML=D.escrituras.map(e=>`<li><a href="${linkVerso(e.u)}" target="_blank" rel="noopener">${e.t}</a></li>`).join("");
+    document.getElementById("listaCruzadas").innerHTML=D.cruzadas.map(e=>`<li><a href="${linkVerso(e.u)}" target="_blank" rel="noopener">${e.t}</a></li>`).join("");
+    document.getElementById("listaHinos").innerHTML=D.hinos.map(h=>`<li><a href="${h.u}" target="_blank" rel="noopener">${h.t}</a> <span class="ref-nota">— ${h.nota}</span></li>`).join("");
+    document.getElementById("listaPonderar").innerHTML=D.ponderar.map(p=>`<li>${p}</li>`).join("");
+  }else{
+    document.getElementById("temaSemana").innerHTML="<strong>Leitura da semana:</strong> "+S.ref+". Abra o manual para o esboço completo e busque, em oração, uma verdade que o aproxime de Cristo.";
+    document.getElementById("listaEscrituras").innerHTML=`<li><a href="${cur.baseManual+S.n+LANG}" target="_blank" rel="noopener">Ver a leitura no manual</a></li>`;
+    document.getElementById("listaCruzadas").innerHTML=`<li>Procure paralelos no Livro de Mórmon e em Doutrina e Convênios ao ler.</li>`;
+    document.getElementById("listaHinos").innerHTML=`<li><a href="https://www.churchofjesuschrist.org/study/manual/hymns?lang=por" target="_blank" rel="noopener">Escolher um hino no hinário</a></li>`;
+    document.getElementById("listaPonderar").innerHTML=`<li>O que esta leitura me ensina sobre o caráter de Deus?</li><li>Como posso aplicar isto nesta semana?</li>`;
+  }
+}
+
+/* ---- Quiz ---- */
+function renderQuiz(){
+  const c=document.getElementById("quizContainer");
+  document.getElementById("quizSub").textContent = perguntasQuiz.length ? (perguntasQuiz.length+" perguntas sobre a lição") : "Ainda não preparado";
+  if(perguntasQuiz.length===0){
+    c.innerHTML=`<p style="font-style:italic;color:var(--tinta-suave);margin-top:16px;">O quiz desta semana ainda não foi preparado. Use as “Perguntas para ponderar” no estudo acima. <br>(Liderança: adicione em <code>quizzes["${S.n}"]</code> no código.)</p>`;
+    return;
+  }
+  c.innerHTML=perguntasQuiz.map((p,i)=>`
+    <div class="quiz-pergunta" data-i="${i}">
+      <div class="quiz-num">Pergunta ${i+1}</div>
+      <div class="quiz-enunciado">${p.q}</div>
+      <div class="opcoes">
+        ${p.op.map((o,j)=>`<label class="opcao"><input type="radio" name="q${i}" value="${j}"> ${o}</label>`).join("")}
+      </div>
+      <div class="explicacao" id="ex${i}">${p.ex}</div>
+    </div>`).join("");
+}
+function corrigirQuiz(){
+  let acertos=0;
+  perguntasQuiz.forEach((p,i)=>{
+    const sel=document.querySelector(`input[name="q${i}"]:checked`);
+    const labels=document.querySelectorAll(`.quiz-pergunta[data-i="${i}"] .opcao`);
+    labels.forEach(l=>l.classList.remove("certa","errada"));
+    labels[p.correta].classList.add("certa");
+    if(sel){const e=parseInt(sel.value,10); if(e===p.correta)acertos++; else labels[e].classList.add("errada");}
+    document.getElementById("ex"+i).classList.add("visivel");
+  });
+  const total=perguntasQuiz.length,box=document.getElementById("resultadoQuiz"),pct=acertos/total;
+  document.getElementById("placarQuiz").textContent=`${acertos} / ${total}`;
+  document.getElementById("msgQuiz").textContent = pct===1?"Perfeito! Seu domínio da lição honra o esforço do estudo."
+    : pct>=0.7?"Muito bem! Reveja as explicações das que errou e aprofunde nas escrituras."
+    : "Bom começo. Releia os capítulos indicados e refaça — o aprendizado é linha sobre linha.";
+  box.classList.add("visivel");
+  box.scrollIntoView({behavior:"smooth",block:"center"});
+}
+function reiniciarQuiz(){renderQuiz();document.getElementById("resultadoQuiz").classList.remove("visivel");}
+
+/* ---- Metas ---- */
+function metasDaSemana(){
+  return [
+    {t:"Ler as escrituras da semana todos os dias",e:SEM_ATUAL.ref},
+    {t:"Oração pessoal manhã e noite",e:"Alma 34:18–27"},
+    {t:"Estudo/oração em família",e:"3 Néfi 18:21"},
+    {t:"Frequentar a reunião sacramental e renovar o convênio",e:"D&C 59:9"},
+    {t:"15 minutos de indexação ou trabalho no FamilySearch",e:"Malaquias 4:6"},
+    {t:"Servir uma pessoa em silêncio, à maneira do Salvador",e:"Mosias 2:17"}
+  ];
+}
+/* As metas ficam sempre na semana real de hoje — navegar entre lições não altera o progresso */
+function chaveMetas(){return "metas_ala_"+ANO_ATIVO+"_"+SEM_ATUAL.n;}
+function carregarEstado(){try{return JSON.parse(localStorage.getItem(chaveMetas()))||{};}catch(e){return {};}}
+function salvarEstado(est){try{localStorage.setItem(chaveMetas(),JSON.stringify(est));}catch(e){}}
+function renderMetas(){
+  const est=carregarEstado(), metas=metasDaSemana();
+  document.getElementById("listaMetas").innerHTML=metas.map((m,i)=>`
+    <div class="meta ${est[i]?'feita':''}" onclick="toggleMeta(${i})">
+      <input type="checkbox" ${est[i]?'checked':''} onclick="event.stopPropagation()" onchange="toggleMeta(${i})">
+      <label>${m.t}<span class="escritura">${m.e}</span></label>
+    </div>`).join("");
+  atualizarBarra();
+}
+function toggleMeta(i){const est=carregarEstado();est[i]=!est[i];salvarEstado(est);renderMetas();}
+function atualizarBarra(){const est=carregarEstado();const metas=metasDaSemana();const f=metas.filter((_,i)=>est[i]).length;document.getElementById("barraProg").style.width=(f/metas.length*100)+"%";}
+function resetarMetas(){salvarEstado({});renderMetas();}
+
+/* ---- Próximas semanas ---- */
+function renderProximas(){
+  const prox=cur.semanas.slice(idxAtual+1, idxAtual+5);
+  const cont=document.getElementById("listaProximas");
+  if(prox.length===0){cont.innerHTML="<p style='font-style:italic;color:var(--tinta-suave)'>Fim do ano. Em breve, o próximo currículo.</p>";return;}
+  cont.innerHTML=prox.map(s=>{
+    const pronto=cur.detalhes[s.n]||cur.quizzes[s.n];
+    return `<div class="prox-item">
+      <span class="data">${formatarData(s.inicio)}</span>
+      <span class="ref">${s.ref}${pronto?'<span class="badge">estudo pronto</span>':''}</span>
+      <a class="ir" href="#" onclick="event.preventDefault();verSemana('${s.n}')">Ver estudo &rarr;</a>
+    </div>`;
+  }).join("");
+}
+
+/* ---- Cronograma ---- */
+function renderCronograma(){
+  let html="",mesAtual="";
+  cur.semanas.forEach((s,i)=>{
+    if(s.mes!==mesAtual){mesAtual=s.mes;html+=`<div class="mes-titulo">${mesAtual}</div>`;}
+    const ehAtual=i===idxAtual;
+    html+=`<div class="linha-semana ${ehAtual?'atual':''}">
+      <span class="data">${formatarData(s.inicio)}</span>
+      <span class="ref"><a href="#" onclick="event.preventDefault();verSemana('${s.n}')" style="color:inherit;border-bottom:1px dotted var(--ouro);">${s.ref}</a> ${ehAtual?'<span class="agora">Agora</span>':''}</span>
+      <a class="ir" href="${cur.baseManual+s.n+LANG}" target="_blank" rel="noopener">Manual &rarr;</a>
+    </div>`;
+  });
+  document.getElementById("listaCronograma").innerHTML=html;
+}
+
+/* ---- Início ---- */
+(function init(){
+  renderTopo();
+  renderEstudo();
+  renderQuiz();
+  renderMetas();
+  renderProximas();
+  renderCronograma();
+  atualizarNavBotoes();
+  let nomeSalvo="";
+  try{nomeSalvo=localStorage.getItem(CHAVE_NOME)||"";}catch(e){}
+  document.getElementById("campoNome").value=nomeSalvo;
+  atualizarSaudacao(nomeSalvo);
+})();
+</script>
+</body>
+</html>
